@@ -1,0 +1,149 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name=referrer content=no-referrer><title>Reclaim AI · Image privacy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f2;color:#183c34;font:16px/1.55 system-ui}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:20px 6%;border-bottom:1px solid #dce2da;background:white}strong{font-size:22px;letter-spacing:-1px}svg{vertical-align:middle;margin-right:9px}main{width:min(940px,92%);margin:52px auto}h1{font:clamp(36px,5vw,60px)/1.1 Georgia;letter-spacing:-2px;margin:14px 0}p,small{color:#50675f}b{font-size:12px;letter-spacing:2px;color:#28725a}button,a,select{font:600 15px system-ui;color:#185c49;cursor:pointer}button,select{padding:12px 17px;border-radius:12px;border:1px solid #d6e1da;background:white}button:hover{background:#e6f4e7}button[aria-pressed=true],.primary{background:#154e40;color:white}nav{justify-content:start;margin:32px 0 16px}article{background:white;border:1px solid #dee5dd;padding:clamp(18px,4vw,36px);border-radius:24px;box-shadow:0 10px 40px #113c2808}h2{margin:0;font-size:22px;letter-spacing:-.6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}.slot{position:relative;display:grid;place-items:center;background:#f4f8f4;border:1px dashed #8ca99d;border-radius:16px;overflow:hidden;cursor:pointer;min-height:195px}.slot:focus-within{outline:3px solid teal}.slot input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer}.slot span{position:absolute;background:#ffffffed;border-radius:10px;padding:9px 14px;font-weight:600}.slot canvas{width:100%;height:200px;object-fit:contain}#result canvas{width:100%;max-height:400px;object-fit:contain;background:#122d29;border-radius:12px}textarea,select{width:100%;margin:12px 0}textarea{font:inherit;padding:14px;border-radius:10px;height:150px}footer{margin:22px 4px;font-size:14px}label{display:block;margin:12px 0}input[type=checkbox]{accent-color:#185c49;width:18px;height:18px}a{display:inline-block;margin:8px 10px 8px 0} @media(max-width:600px){.grid{grid-template-columns:1fr}main{margin:26px auto}nav{gap:5px}button{padding:11px;font-size:14px}.slot,.slot canvas{min-height:140px;height:140px}}
+</style>
+<header><strong><svg width="32" height="36" viewBox="0 0 32 36"><path fill="#185c49" d="M16 0L31 6V17Q30 29 16 36Q2 29 1 17V6Z"/><path fill="none" stroke="#ccfc9d" stroke-width="3" d="M8 17L14 23L24 12"/></svg>Reclaim AI</strong><small>● &nbsp; Images processed locally</small></header>
+<main><b>IMAGE PRIVACY TOOLKIT</b><h1>Take control of your images.</h1><p>Spot changes, prepare a safer copy or get help with a shared image.</p>
+<nav><button aria-pressed=true>Compare</button><button>Protect</button><button>Recover · Assistant</button></nav>
+<article id=work></article>
+<footer>Images stay in this tab. Use ordinary photos only. For intimate images, go straight to <a href="#recover">Recover</a> without selecting a file.</footer></main>
+<script>
+const $=id=>document.getElementById(id), work=$('work'), tabs=[...document.querySelectorAll('nav button')]
+let mode
+tabs.forEach((t,i)=>t.onclick=()=>{location.hash=['compare','protect','recover'][i]})
+onhashchange=render
+function render(){
+ mode=location.hash==='#compare'?0:location.hash==='#protect'?1:2
+ tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===mode))
+ if(mode===2)return recover()
+ work.innerHTML='<div class=row><h2>'+(mode?'Create a clean copy':'Compare two photos')+'</h2>'+(mode?'':'<button id=demo>Try sample ↗</button>')+'</div><p>'+(mode?'Rebuild a PNG without original metadata such as GPS tags. Visible details like addresses remain. Large images are resized to 2400 pixels.':'Choose the same view before and after editing. The map highlights pixel differences, including compression or alignment changes. It cannot verify AI generation.')+'</p><div class=grid>'+ (mode?['Choose photo']:['Original','Suspected copy']).map((s,i)=>'<label class=slot><canvas id=c'+i+' hidden></canvas><span>＋ '+s+'</span><input aria-label="'+s+'" type=file accept="image/png,image/jpeg,image/webp"></label>').join('')+'</div><div class=row><small>JPG, PNG or WebP · Up to 12 MB each</small><button id=reset>Clear files</button></div><div id=result role=status></div>'
+ $('reset').onclick=render
+ work.querySelectorAll('input').forEach((el,i)=>el.onchange=async()=>{
+ const f=el.files[0],c=$('c'+i),e=el.seq=(el.seq||0)+1
+ if(!f)return
+ c.hidden=true;c.nextSibling.hidden=false;$('result').textContent='Reading image…'
+ try{
+ if(f.size>12000000||!['image/png','image/jpeg','image/webp'].includes(f.type))throw Error()
+ const img=await createImageBitmap(f)
+ if(!c.isConnected||el.seq!==e){img.close();return}
+ const k=Math.min(1,(mode?2400:1000)/Math.max(img.width,img.height))
+ c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k))
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();show(c);analyse()
+ }catch{if(c.isConnected&&el.seq===e)$('result').textContent='Cannot read this file. Check its size and format.'}
+ })
+ if(!mode)$('demo').onclick=()=>{render();sample()}
+}
+function show(c){c.hidden=false;c.nextSibling.hidden=true}
+function sample(){
+ for(let i=0;i<2;i++){
+ const c=$('c'+i),x=c.getContext('2d');c.width=800;c.height=400
+ let g=x.createLinearGradient(0,0,0,400);g.addColorStop(0,'#8fbbc9');g.addColorStop(.65,'#ffdfa9');g.addColorStop(1,'#ef9579');x.fillStyle=g;x.fillRect(0,0,800,400)
+ if(i){x.fillStyle='#fffcd1';x.beginPath();x.arc(551,110,45,0,7);x.fill()}
+ for(let j=0;j<5;j++){x.fillStyle=['#899c9a','#628584','#396869','#214e4c','#103835'][j];x.beginPath();x.moveTo(0,400);for(let a=0;a<=800;a++)x.lineTo(a,172+j*48+44*Math.sin(a/95+j*4)+14*Math.sin(a/32+j)+5*Math.cos(a/9)+2*Math.sin(a));x.lineTo(800,400);x.fill()}
+ show(c)
+ }analyse()
+}
+function analyse(){
+ const a=$('c0'),b=$('c1'),r=$('result')
+ if(mode){r.innerHTML='<a download="clean-copy.png">Download clean PNG ↓</a>';r.firstChild.href=a.toDataURL();return}
+ if(a.hidden||b.hidden){r.textContent='Choose the other photo to see changes.';return}
+ const w=a.width,h=a.height
+ if(Math.abs(w/h-b.width/b.height)>.02*w/h){r.textContent='Aspect ratios differ. Choose matching crops for a useful comparison.';return}
+ const c=document.createElement('canvas');c.width=w;c.height=h;c.setAttribute('aria-label','Changed pixels in coral')
+ const x=c.getContext('2d');x.drawImage(b,0,0,w,h)
+ const d=x.getImageData(0,0,w,h),p=d.data,q=a.getContext('2d').getImageData(0,0,w,h).data
+ let n=0
+ for(let i=0;i<p.length;i+=4){
+ const changed=[0,1,2,3].some(j=>Math.abs(p[i+j]-q[i+j])>24)
+ if(changed)n++
+ const v=q[i]*.26;p[i]=changed?255:v;p[i+1]=changed?110:v+24;p[i+2]=changed?74:v+22;p[i+3]=255
+ }
+ x.putImageData(d,0,0);r.innerHTML='<h3>'+ (100*n/w/h).toFixed(2)+'% of preview pixels flagged</h3><p>Coral marks a difference above 24 out of 255 in any color or opacity channel. Smaller changes may be missed.</p>';r.append(c)
+}
+function assistant(){
+ const panel=document.createElement('section')
+ panel.style='background:#edf5ec;padding:18px;border-radius:16px;margin:16px 0'
+ panel.innerHTML=`<b>RECOVERY ASSISTANT</b>
+ <p>Facing threats or intimate image abuse? <button id="urgent">Show safety steps</button></p>
+ <label>Describe what happened without names, links or private details.
+ <textarea id="story" maxlength="600" style="height:88px" spellcheck="false" placeholder="Someone made a fake profile using my photo."></textarea></label>
+ <label>Voice language<select id="lang"><option value="en-IN">English</option><option value="ta-IN">தமிழ்</option><option value="hi-IN">हिन्दी</option></select></label>
+ <small>Dictation and playback may use your browser’s online speech services. Review dictated text before continuing.</small>
+ <div class=row><button id="mic">Dictate</button><button id="listen">Read advice</button><button id="stop">Stop audio</button></div>
+ <p id="remote" hidden><label><input type=checkbox id="consent"> Send this description to OpenAI via the local server for one suggestion.</label></p>
+ <p><button class=primary id="suggest">Suggest a plan</button> <button id="clear">Clear session</button></p>
+ <div role=status id="feedback"></div></div>`
+ work.querySelector('h2').after(panel)
+ const note=$('feedback'),story=$('story'),lang=$('lang'),consent=$('consent')
+ if(location.origin==='http://127.0.0.1:8000')fetch('/status').then(r=>r.json()).then(on=>panel.querySelector('#remote').hidden=!on).catch(()=>{})
+ const recognition=window.SpeechRecognition||window.webkitSpeechRecognition
+ let active,revision=0
+ const cancel=()=>{revision++;consent.checked=false;window.speechSynthesis?.cancel();active?.abort();active=null}
+ window.addEventListener('hashchange',cancel,{once:true})
+ $('stop').onclick=cancel
+ $('clear').onclick=()=>{cancel();render()}
+ $('mic').disabled=!recognition
+ if(!recognition)$('mic').textContent='Dictation unavailable'
+ $('mic').onclick=()=>{
+ cancel()
+ const rec=active=new recognition()
+ rec.lang=lang.value
+ rec.onresult=e=>{if(active===rec){story.value=e.results[0][0].transcript.slice(0,600);note.textContent='Review your description.'}}
+ rec.onerror=()=>{if(active===rec)note.textContent='Voice input unavailable. Please type instead.'}
+ rec.onend=()=>{if(active===rec){active=null;if(note.textContent==='Listening…')note.textContent='No speech received.'}}
+ note.textContent='Listening…';rec.start()
+ }
+ const select=(i,msg)=>{cancel();$('issue').selectedIndex=i;plan();note.textContent=msg+' · '+$('issue').value+'. Check the category below and change it if needed.'}
+ $('urgent').onclick=()=>{select(3,'Safety steps');$('plan').scrollIntoView()}
+ story.oninput=cancel
+ $('issue').onchange=()=>{cancel();plan();note.textContent='Manual selection'}
+ $('suggest').onclick=async()=>{
+ const text=story.value.trim(),online=consent.checked
+ cancel()
+ if(!text){note.textContent='Enter a brief description or choose a category below.';return}
+ const id=revision
+ const local=[/threat|blackmail|extort|sextort|intimate|nude|மிரட்ட|அந்தரங்க|धमक|ब्लैकमेल/i,/impersonat|fake (account|profile)|pretending|போலி கணக்கு|फर्जी|नकली खाता/i,/edit|alter|deepfake|morph|manipulat|மாற்ற|எடிட்|एडिट|बदल/i,/post|shar|publish|பகிர|शेयर/i].findIndex(re=>re.test(text))
+ let source='Local keyword match'
+ if(online && local!==0){
+ note.textContent='Checking your description…'
+ try{
+ const r=await fetch('/route',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(text)})
+ const i=await r.json()
+ if(!r.ok||![0,1,2,3].includes(i))throw Error()
+ if(id===revision)select(i,'AI suggestion')
+ return
+ }catch{source='AI unavailable. Local keyword match'}
+ }
+ if(id!==revision)return
+ if(local<0){note.textContent='No clear match. Choose a category below.';return}
+ select([3,1,2,0][local],source)
+ }
+ $('listen').onclick=()=>{
+ cancel()
+ const i=$('issue').selectedIndex
+ const lines={
+ 'en-IN':['Report the post for a privacy violation.','Report the profile for impersonation.','Report the altered image to the platform.','Do not pay or share more images. Tell someone you trust. Report threats.'],
+ 'ta-IN':['தனியுரிமை மீறல் எனப் புகாரளிக்கவும்.','போலி கணக்கைப் புகாரளிக்கவும்.','மாற்றப்பட்ட படத்தைப் புகாரளிக்கவும்.','பணம் அல்லது படங்கள் அனுப்ப வேண்டாம். நம்பகமானவரிடம் சொல்லுங்கள். மிரட்டலைப் புகாரளிக்கவும்.'],
+ 'hi-IN':['गोपनीयता के उल्लंघन की रिपोर्ट करें।','नकली खाते की रिपोर्ट करें।','बदली गई तस्वीर की रिपोर्ट करें।','पैसे या और तस्वीरें न भेजें। किसी भरोसेमंद व्यक्ति को बताएं। धमकी की रिपोर्ट करें।']}
+ note.textContent=lines[lang.value][i]
+ if(!window.speechSynthesis)return
+ const u=new SpeechSynthesisUtterance(note.textContent)
+ u.lang=lang.value
+ u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))note.textContent+=' Audio unavailable.'}
+ speechSynthesis.speak(u)
+ }
+}
+
+function recover(){
+ work.innerHTML='<h2>Plan your next steps</h2><label>What happened?<select id=issue><option>Photo shared without permission</option><option>Fake profile</option><option>Manipulated image</option><option>Intimate image or threat</option></select></label><div id=plan></div>'
+ plan();assistant()
+}
+function plan(){
+ const i=$('issue').selectedIndex
+ $('plan').innerHTML=(i===3?'<p>If threatened, avoid paying or sending more images. Tell a trusted adult or someone you trust. If in immediate danger, contact local emergency services. Do not download, forward or attach the image.</p><a href="https://takeitdown.ncmec.org/">Under 18 when taken · Take It Down ↗</a><a href="https://stopncii.org/">18+ when taken · StopNCII ↗</a><p>These services work with participating platforms. Report the original post separately.</p>':'')+
+ ['Note the post or profile link, username and date privately.','Use the platform’s Report menu and choose '+['privacy violation','impersonation','manipulated media or harassment','intimate image abuse or threats'][i]+'.','Save the report number and check the platform’s response.'].map(s=>'<label><input type=checkbox> '+s+'</label>').join('')+
+ '<a href="https://support.google.com/websearch/troubleshooter/3111061">Google Search removal ↗</a><a href="https://cybercrime.gov.in/">India cybercrime portal ↗</a><p>Search removal leaves the source online. This checklist resets when you leave.</p><label>Editable report draft · Send through the platform yourself<textarea spellcheck=false>Please review [post or profile URL]. '+['My photo was posted without my permission.','This profile is impersonating me.','I believe this image has been altered to misrepresent me.','I am reporting non-consensual intimate image abuse or a threat to share images.'][i]+' Please remove the violating content and send me a report reference number.</textarea></label><button id=copy>Copy draft</button>'
+ $('copy').onclick=async()=>{const t=work.querySelector('textarea');try{await navigator.clipboard.writeText(t.value);$('copy').textContent='Copied'}catch{t.select();$('copy').textContent='Selected · use Copy'}}
+}
+render()
+</script></html>
