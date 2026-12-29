@@ -30,3 +30,29 @@ Local case records contain the issue category, timestamp and progress only. Brow
 ## Tests
 
 Run `python3 smoke.py` with Python Playwright and Chromium at /usr/bin/chromium. Uses a mock provider and temporary local port. Tests local and AI routing, safety priority, case persistence, sample comparison, redaction, export and offline language switching. For UI updates bump the cache name in public/sw.js. Third-party licenses for Lucide, Inter and exifr are in LICENSES.txt.
+
+## Safety and privacy update
+
+Get help now opens immediate advice in English, Tamil or Hindi, India emergency and child helpline dial links, and a guided recovery plan. No account, description or photo is needed. Listen only when safe. Speech services may process audio externally. Quick exit or Escape stops audio, removes the interface and requests a blank tab. This cannot erase history, downloads, saved cases, call records, recent apps, clipboard data or messages already sent. Case categories no longer appear on the home page. Use Settings to remove saved cases if safe.
+
+## Optional on-device screening
+
+The full downloadable archive includes public/screen.onnx. In a Git checkout run `python3 install_model.py` once to download the 87 MB weights from Hugging Face. The script verifies the pinned SHA-256 digest. After installation no network outside localhost is required for screening. Keep the Python server running. The PWA does not cache the weights. On low-memory phones use the recovery workflow instead.
+
+In Image scan choose one ordinary close-up face photo, expand Deepfake screening and press Run on this device. Never use intimate images. The app resizes to 224×224 RGB, normalizes to [-1,1] and runs a quantized vision transformer in a dedicated browser worker. The displayed value is the softmax output for class 1. Thresholds of 0.15 and 0.85 are UI heuristics. These scores are not calibrated or independently validated. Lighting, skin tone, devices, crops, compression and new editing techniques may change results. There is no face validator. Never use the score to accuse anyone, dismiss abuse, or decide if someone deserves help.
+
+- Original model [dima806/deepfake_vs_real_image_detection](https://huggingface.co/dima806/deepfake_vs_real_image_detection), Apache 2.0, see MODEL-LICENSE.txt.
+- [ONNX Community quantized conversion](https://huggingface.co/onnx-community/deepfake_vs_real_image_detection-ONNX/tree/27f622aab35163c439f6b93722e6bba0711fd6ad), model_quantized.onnx, unmodified.
+- Microsoft ONNX Runtime Web 1.20.1, MIT, see ORT-LICENSE.txt.
+
+## Screenshot matching
+
+Choose a reference photo first and screenshot second. Select Find similar region. A local worker searches over sizes and centered crops using normalized correlation inside a circular mask. The red outline marks a candidate for manual inspection. The method can miss tiny, rotated, heavily altered and off-center crops. Repeated patterns and flat colors can give false matches. It is not face recognition, identity verification or proof of authorship.
+
+## Portable version
+
+Run `python3 portable.py Reclaim-Lite.html` to make a single file for a modern browser. No Python server is needed to use that file. It omits the ONNX model and remote AI connection. Local storage, workers and voice may be restricted by file viewers. Use a browser. Official support links require connectivity. The full app is designed for a local computer. A separate phone installation requires secure hosting.
+
+## Verification scope
+
+The smoke test exercises emergency routing, a simulated OpenAI response, offline Tamil and Hindi flows, photo editing, screenshot matching and quick exit. If weights are present it also runs actual local inference on a test icon, a software check only. No real cases or personal images are required.

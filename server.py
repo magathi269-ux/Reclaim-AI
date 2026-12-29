@@ -36,7 +36,7 @@ class App(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -49,7 +49,7 @@ class App(BaseHTTPRequestHandler):
             name = self.path[1:]
             public = Path(__file__).parent / "public"
             if name and Path(name).name == name and (public / name).is_file():
-                self.reply((public / name).read_bytes(), mimetypes.guess_type(name)[0] or "application/octet-stream")
+                self.reply((public / name).read_bytes(), {'mjs':'text/javascript','js':'text/javascript','wasm':'application/wasm'}.get(name.split('.')[-1]) or mimetypes.guess_type(name)[0] or "application/octet-stream")
             else:
                 self.send_error(404)
 

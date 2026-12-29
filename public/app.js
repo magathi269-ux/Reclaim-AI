@@ -92,7 +92,20 @@ function stop() {
   active = null;
   window.speechSynthesis?.cancel();
 }
+function quickExit() {
+  haltScan();
+  seq++;
+  stop();
+  document.body.replaceChildren();
+  document.title = "";
+  location.replace("about:blank");
+}
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") quickExit();
+});
+addEventListener("pagehide", stop);
 function render() {
+  haltScan();
   seq++;
   stop();
   aside.classList.remove("open");
@@ -102,7 +115,14 @@ function render() {
     `<a href="#${paths[i]}" class="${page === i ? "active" : ""}">${icon(symbols[i])}${titles()[i]}</a>`;
   aside.innerHTML = `<a class=brand href="#home"><img src="/logo.svg" alt=""><div>Reclaim <span>AI</span></div></a><nav>${nav(0) + nav(1)}<div class=caption>${t("Workspace", "கருவிகள்", "कार्यस्थल")}</div>${[2, 3, 4, 5].map(nav).join("")}</nav><div class=bottom>${nav(7) + nav(6)}<p class=row>${icon("lock-keyhole")}${t("Images stay on device", "படங்கள் சாதனத்தில் மட்டும்", "तस्वीरें डिवाइस पर ही")}</p></div>`;
   document.querySelector("header").innerHTML =
-    `<div class=row><button class=mobile id=menu aria-label="Menu">${icon("menu")}</button><strong>${titles()[page]}</strong></div><div class=row><span class=badge>${t("Local image processing", "உள்ளூர் பட ஆய்வு", "स्थानीय फ़ोटो जाँच")}</span><span class=globe>${icon("globe")}</span><select aria-label="Language" id=lang>${options(["English", "தமிழ்", "हिन्दी"], L)}</select></div>`;
+    `<div class=row><button class=mobile id=menu aria-label="Menu">${icon("menu")}</button><a class=mini href="#home"><img alt="Reclaim AI" width=28 src="/logo.svg"></a><strong>${titles()[page]}</strong></div><div class=row><span class=badge>${t("Local image processing", "உள்ளூர் பட ஆய்வு", "स्थानीय फ़ोटो जाँच")}</span><span class=globe>${icon("globe")}</span><select aria-label="Language" id=lang>${options(["English", "தமிழ்", "हिन्दी"], L)}</select></div>`;
+  document
+    .querySelector("header")
+    .insertAdjacentHTML(
+      "beforeend",
+      `<button class="exit" id=exit>${t("Quick exit", "வெளியேறு", "बाहर निकलें")}</button>`,
+    );
+  $("exit").onclick = quickExit;
   $("menu").onclick = () => aside.classList.toggle("open");
   $("lang").onchange = (e) => {
     L = +e.target.value;
@@ -145,10 +165,15 @@ function home() {
       "कार्रवाई की योजना और हटाने का अनुरोध बनाएँ।",
     ],
   );
-  main.innerHTML = `<section class=hero><div><h1>${t("Your image, your control.", "உங்கள் படம், உங்கள் கட்டுப்பாடு.", "आपकी तस्वीर, आपका नियंत्रण।")}</h1><p>${t("Check for edits, protect your privacy, and get help if someone misuses your photos.", "மாற்றங்களை அறியவும், தனியுரிமையைக் காக்கவும், படங்கள் தவறாகப் பயன்படுத்தப்பட்டால் உதவி பெறவும்.", "बदलाव जाँचें, गोपनीयता बचाएँ और तस्वीरों के दुरुपयोग पर मदद लें।")}</p><div class=row><a class="btn primary" href="#scan">${icon("scan-line")}${t("Scan an image", "பட ஆய்வு", "फ़ोटो जाँचें")}</a><a class=btn href="#assistant">${icon("audio-lines")}${t("Talk to assistant", "உதவியாளரிடம் பேச", "सहायक से बात करें")}</a></div></div></section>
+  main.innerHTML = `<section class=hero><div><h1>${t("Get help with photo abuse.", "படம் தவறாகப் பயன்படுத்தப்பட்டதா?", "फ़ोटो का दुरुपयोग हुआ?")}</h1><p>${t("If someone shares, edits or threatens to share your photo, get a safety plan without uploading it.", "உங்கள் படத்தைப் பகிர்ந்து மிரட்டினால், படத்தைப் பதிவேற்றாமல் உதவி பெறலாம்.", "तस्वीर साझा करने की धमकी मिली है? बिना फ़ोटो अपलोड किए सहायता लें।")}</p><div class=row><a class="btn primary" href="#help">${icon("heart-handshake")}${t("Get help now", "உதவி பெற", "मदद लें")}</a><a class=btn href="#assistant">${icon("audio-lines")}${t("Talk to assistant", "உதவியாளரிடம் பேச", "सहायक से बात करें")}</a></div></div></section>
  <h2 class=heading>${t("Protection tools", "பாதுகாப்புக் கருவிகள்", "सुरक्षा साधन")}</h2><div class=grid>${desc.map((s, i) => `<a class=card href="#${paths[i + 2]}"><div class="row between"><span class="tile ${["", "violet", "blue"][i]}">${icon(["scan-face", "shield-check", "heart-handshake"][i])}</span><span class=muted>${icon("arrow-up-right")}</span></div><h3>${titles()[i + 2]}</h3><p>${s}</p></a>`).join("")}</div>
  <div class="row between heading"><h2>${titles()[5]}</h2><a href="#cases">${t("View all", "அனைத்தும்", "सभी देखें")}${icon("arrow-right")}</a></div><div id=list></div>`;
-  list(true);
+  $("list").innerHTML =
+    `<div class="panel row between"><p>${t("Open your private checklist on a safe device.", "பாதுகாப்பான சாதனத்தில் பட்டியலைத் திறக்கவும்.", "सुरक्षित डिवाइस पर सूची खोलें।")}</p><a href="#recover" class=btn>${icon("plus")}${titles()[4]}</a></div>`;
+  main.insertAdjacentHTML(
+    "beforeend",
+    `<p class="notice">${t("Quick exit opens a blank screen. History, saved cases, clipboard and downloads remain.", "வெளியேறினாலும் வரலாறு, சேமிப்புகள், நகல்கள், பதிவிறக்கங்கள் இருக்கும்.", "बाहर निकलने पर भी इतिहास, सहेजे मामले, क्लिपबोर्ड और डाउनलोड रहेंगे।")}</p>`,
+  );
 }
 function list(preview) {
   let all = getCases();
@@ -191,10 +216,25 @@ const safety = () =>
     "पैसे या और तस्वीरें न भेजें। प्रतियाँ डाउनलोड न करें। भरोसेमंद वयस्क को बताएँ। तुरंत खतरा हो तो स्थानीय आपात सेवा को बुलाएँ।",
   );
 function support() {
-  return `<div class="tip stack"><p>${safety()}</p><a href="https://takeitdown.ncmec.org/">Take It Down · ${t("Under 18 when taken", "படம் எடுத்தபோது 18 வயதிற்குக் கீழ்", "फ़ोटो लेते समय 18 से कम")} ↗</a><a href="https://stopncii.org/">StopNCII · 18+ ↗</a><a href="https://cybercrime.gov.in/">${t("Report cybercrime in India", "இந்திய இணையக் குற்றப் புகார்", "भारत साइबर अपराध रिपोर्ट")} ↗</a></div>`;
+  return `<div class="tip stack"><strong>${t("This is not your fault.", "இது உங்கள் தவறு இல்லை.", "इसमें आपकी गलती नहीं है।")}</strong><p>${safety()}</p><div class=row><a class="btn primary" href="tel:112">112 · ${t("India emergency", "இந்திய அவசர உதவி", "भारत आपात सहायता")}</a><a class=btn href="tel:1098">1098 · ${t("Child Helpline", "குழந்தைகள் உதவி", "बाल सहायता")}</a></div><small>${t("Calls may appear in your phone history. Use a safe device.", "அழைப்பு வரலாற்றில் எண் தெரியலாம். பாதுகாப்பான சாதனத்தைப் பயன்படுத்தவும்.", "नंबर कॉल सूची में दिख सकता है। सुरक्षित फ़ोन इस्तेमाल करें।")}</small><a href="https://takeitdown.ncmec.org/">Take It Down · ${t("Under 18 when taken", "படம் எடுத்தபோது 18 வயதிற்குக் கீழ்", "फ़ोटो लेते समय 18 से कम")} ↗</a><a href="https://stopncii.org/">StopNCII · 18+ ↗</a><a href="https://cybercrime.gov.in/">${t("Report cybercrime in India", "இந்திய இணையக் குற்றப் புகார்", "भारत साइबर अपराध रिपोर्ट")} ↗</a></div>`;
 }
 function help() {
-  main.innerHTML = `<div class="panel stack"><h2>${labels()[3]}</h2>${support()}<p>${t("These services work with participating platforms. Report the original post separately. Search removal only affects search results.", "பங்கேற்கும் தளங்களில் மட்டுமே இச்சேவைகள் செயல்படும். அசல் பதிவைத் தனியாகப் புகாரளிக்கவும். தேடல் நீக்கம் தேடலை மட்டுமே பாதிக்கும்.", "ये सेवाएँ भागीदार प्लेटफ़ॉर्म पर काम करती हैं। मूल पोस्ट अलग रिपोर्ट करें। खोज से हटाने पर मूल पोस्ट नहीं हटती।")}</p><a href="https://support.google.com/websearch/troubleshooter/3111061">Google Search ↗</a><a href="#recover">${titles()[4]} →</a></div>`;
+  main.innerHTML = `<div class="panel stack"><div class="row between"><h2>${labels()[3]}</h2>${btn("listenHelp", t("Listen", "கேள்", "सुनें"), "volume-2")}</div><div role=status id=note></div>${support()}<p>${t("These services work with participating platforms. Report the original post separately. Search removal only affects search results.", "பங்கேற்கும் தளங்களில் மட்டுமே இச்சேவைகள் செயல்படும். அசல் பதிவைத் தனியாகப் புகாரளிக்கவும். தேடல் நீக்கம் தேடலை மட்டுமே பாதிக்கும்.", "ये सेवाएँ भागीदार प्लेटफ़ॉर्म पर काम करती हैं। मूल पोस्ट अलग रिपोर्ट करें। खोज से हटाने पर मूल पोस्ट नहीं हटती।")}</p><a href="https://support.google.com/websearch/troubleshooter/3111061">Google Search ↗</a>${btn("getPlan", titles()[4], "arrow-right", "primary")}</div>`;
+  $("listenHelp").onclick = () =>
+    speak(
+      safety() +
+        t(
+          " In India call 1 1 2 for emergencies or 1 0 9 8 for child support.",
+          " இந்திய அவசர உதவி எண் ஒன்று ஒன்று இரண்டு. குழந்தைகள் உதவி ஒன்று பூஜ்ஜியம் ஒன்பது எட்டு.",
+          " भारत में आपातकाल के लिए एक एक दो या बाल सहायता के लिए एक शून्य नौ आठ पर कॉल करें।",
+        ),
+    );
+  $("getPlan").onclick = () => {
+    history.pushState(null, "", "#recover");
+    render();
+    recover(3);
+    icons();
+  };
 }
 function recover(type = 0, item = null) {
   const steps = t(
@@ -391,7 +431,7 @@ function assistant() {
     }
     const id = seq;
     const rules = [
-      /threat|blackmail|extort|intimate|nude|மிரட்ட|அந்தரங்க|धमक|ब्लैकमेल/i,
+      /threat|black.?mail|extort|intimate|nude|pay or|sextort|leak|மிரட்ட|அந்தரங்க|பயமுறுத்த|धमक|ब्लैकमेल|धमकी/i,
       /impersonat|fake (account|profile)|pretending|போலி|फर्जी|नकली खाता/i,
       /deepfake|morph|edited|altered|manipulat|திருத்த|எடிட்|बदली|एडिट/i,
       /share|post|publish|பகிர|பதிவிட|शेयर|पोस्ट/i,
@@ -486,8 +526,9 @@ function scan(protect) {
     `<label class=drop>${icon("image-plus")}${name}<input id=f${i} type=file accept="image/png,image/jpeg,image/webp"></label><div id=m${i}></div><canvas hidden id=c${i}></canvas>`;
   main.innerHTML = `<div class="panel stack"><div class="row between"><h2>${titles()[protect ? 3 : 2]}</h2>${protect ? "" : btn("demo", t("Try sample", "மாதிரி", "उदाहरण"), "image")}</div><p>${t("Ordinary photos only. For intimate image abuse, use Help without uploading.", "சாதாரண படங்கள் மட்டும். அந்தரங்கப் படங்களுக்கு பதிவேற்றாமல் உதவி பெறவும்.", "केवल सामान्य फ़ोटो। अंतरंग तस्वीरों के लिए बिना अपलोड सहायता लें।")} JPG, PNG, WebP · 12 MB</p>
  ${upload(0, t("Choose a photo", "படம் தேர்வு", "फ़ोटो चुनें"))}
+ <div id=screening></div>
  ${protect ? "" : upload(1, t("Compare with another copy (optional)", "ஒப்பிட மற்றொரு படம் (விருப்பம்)", "दूसरी प्रति से तुलना (वैकल्पिक)"))}
- <div class=stack id=result role=status></div><p>${protect ? t("PNG export removes original metadata. Check visible details. Images resize to 2400 px maximum.", "PNG இல் அசல் மெட்டாடேட்டா நீக்கப்படும். தெரியும் விவரங்களைச் சரிபார்க்கவும். அதிகபட்சம் 2400 px.", "PNG में मूल मेटाडेटा हटता है। दिखने वाले विवरण जाँचें। अधिकतम 2400 px।") : t("Metadata can be removed or forged. These checks cannot verify authenticity or detect deepfakes reliably.", "தரவை நீக்கலாம் அல்லது மாற்றலாம். உண்மைத்தன்மை அல்லது டீப்ஃபேக் என்பதை உறுதிப்படுத்த முடியாது.", "मेटाडेटा हटाया या बदला जा सकता है। ये जाँच असलियत या डीपफेक की पुष्टि नहीं करती।")}</p>${btn("reset", t("Clear files", "படங்களை நீக்கு", "फ़ाइलें हटाएँ"), "trash-2")}</div>`;
+ <div id=matcher></div><div class=stack id=result role=status></div><p>${protect ? t("PNG export removes original metadata. Check visible details. Images resize to 2400 px maximum.", "PNG இல் அசல் மெட்டாடேட்டா நீக்கப்படும். தெரியும் விவரங்களைச் சரிபார்க்கவும். அதிகபட்சம் 2400 px.", "PNG में मूल मेटाडेटा हटता है। दिखने वाले विवरण जाँचें। अधिकतम 2400 px।") : t("Metadata can be removed or forged. These checks cannot verify authenticity or detect deepfakes reliably.", "தரவை நீக்கலாம் அல்லது மாற்றலாம். உண்மைத்தன்மை அல்லது டீப்ஃபேக் என்பதை உறுதிப்படுத்த முடியாது.", "मेटाडेटा हटाया या बदला जा सकता है। ये जाँच असलियत या डीपफेक की पुष्टि नहीं करती।")}</p>${btn("reset", t("Clear files", "படங்களை நீக்கு", "फ़ाइलें हटाएँ"), "trash-2")}</div>`;
   $("reset").onclick = render;
   if (!protect)
     $("demo").onclick = () => {
@@ -501,6 +542,11 @@ function scan(protect) {
           c = $("c" + i),
           info = $("m" + i);
         if (!file) return;
+        $("matcher").replaceChildren();
+        if (i === 0) {
+          haltScan();
+          $("screening").replaceChildren();
+        }
         c.hidden = true;
         info.textContent = "…";
         $("result").innerHTML = "";
@@ -564,6 +610,7 @@ function scan(protect) {
               );
           }
           c.hidden = false;
+          if (!protect && i === 0) photoTools();
           if (protect) editor(c);
           else if (!$("c0").hidden && !$("c1").hidden) analyse();
         } catch {
@@ -678,6 +725,7 @@ function sample() {
   analyse();
 }
 function analyse() {
+  matchTool();
   const a = $("c0"),
     b = $("c1"),
     r = $("result");
@@ -685,7 +733,7 @@ function analyse() {
     h = a.height;
   if (Math.abs(w / h - b.width / b.height) > (0.02 * w) / h) {
     r.textContent = t(
-      "Choose photos with matching proportions.",
+      "For a pixel map, choose matching proportions or use screenshot search above.",
       "ஒரே விகிதப் படங்களைத் தேர்ந்தெடுக்கவும்.",
       "समान अनुपात की तस्वीरें चुनें।",
     );
@@ -728,15 +776,17 @@ function analyse() {
   r.append(c);
 }
 render();
-fetch("/status")
-  .then((r) => r.json())
-  .then((on) => {
-    ready = on === true;
-    if ($("permission")) $("permission").hidden = !ready;
-    if (location.hash === "#settings") {
-      settings();
-      icons();
-    }
-  })
-  .catch(() => {});
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+if (location.protocol !== "file:" && navigator.onLine)
+  fetch("/status")
+    .then((r) => r.json())
+    .then((on) => {
+      ready = on === true;
+      if ($("permission")) $("permission").hidden = !ready;
+      if (location.hash === "#settings") {
+        settings();
+        icons();
+      }
+    })
+    .catch(() => {});
+if (location.protocol !== "file:" && "serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js");

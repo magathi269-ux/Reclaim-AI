@@ -12,6 +12,7 @@ with patch.object(server, "urlopen") as provider, sync_playwright() as pw:
     p = browser.new_page(viewport={"width":375,"height":800})
     p.set_default_timeout(10000)
     p.on("pageerror", lambda e: print(e))
+    p.on("console", lambda msg: print(msg.text[:300]) if msg.type=="error" else None)
     url = f"http://127.0.0.1:{http.server_port}/"
     p.goto(url)
     p.evaluate("navigator.serviceWorker.ready.then(()=>true)")
@@ -50,6 +51,27 @@ with patch.object(server, "urlopen") as provider, sync_playwright() as pw:
     with p.expect_download() as download:
         p.click('#export')
     assert download.value.path().stat().st_size>0
+    p.goto(url+'#help')
+    assert p.locator('a[href="tel:1098"]').count()
+    p.click('#getPlan')
+    assert p.input_value('#issue')=='3'
+    p.goto(url+'#scan')
+    p.set_input_files('#f0','public/192.png')
+    p.click('summary')
+    if server.Path("public/screen.onnx").exists():
+        p.click('#infer')
+        p.wait_for_selector("#infer:enabled",timeout=120000)
+        print(p.inner_text('#score'))
+        assert '/1' in p.inner_text('#score')
+    p.set_input_files('#f1','public/512.png')
+    p.click('#match')
+    p.wait_for_selector('#found canvas')
+    p.goto(url+'#home')
+    p.screenshot(path='/tmp/newphone.png',full_page=True)
+    p.set_viewport_size({'width':1320,'height':950})
+    p.mouse.move(5,5)
+    p.screenshot(path='/tmp/newdesktop.png',full_page=True)
+    p.set_viewport_size({'width':375,'height':800})
     p.context.set_offline(True)
     p.goto(url+'#assistant')
     p.reload()
@@ -60,6 +82,8 @@ with patch.object(server, "urlopen") as provider, sync_playwright() as pw:
         p.click('#action')
         assert p.input_value('#issue')=='1'
         p.goto(url+'#assistant')
+    p.click("#exit")
+    p.wait_for_url("about:blank")
     browser.close()
 http.shutdown()
 print("Passed")

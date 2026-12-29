@@ -526,3 +526,69 @@ header .globe {
     margin: 0;
   }
 }
+header > div:nth-child(2) {
+  margin-left: auto;
+}
+.exit {
+  background: #fff0ef;
+  color: #9f2635;
+  border: 1px solid #ffd8d5;
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.notice {
+  font-size: 13px;
+  margin-top: 16px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+details[open] summary {
+  margin-bottom: 12px;
+}
+#screening:empty,
+#matcher:empty {
+  display: none;
+}
+@media (max-width: 1100px) {
+  header .badge {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  header {
+    gap: 5px;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 66px;
+    padding: 10px;
+  }
+  header strong {
+    display: none;
+  }
+  header .row {
+    gap: 6px;
+  }
+  .hero h1 {
+    font-size: 25px;
+    overflow-wrap: anywhere;
+  }
+  .hero:before {
+    background-size: contain;
+  }
+  .exit {
+    font-size: 13px;
+  }
+  .hero p {
+    margin-top: 15px;
+  }
+}
+.mini {
+  display: none;
+}
+@media (max-width: 680px) {
+  .mini {
+    display: flex;
+  }
+}

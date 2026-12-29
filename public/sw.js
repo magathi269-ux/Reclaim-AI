@@ -1,7 +1,9 @@
-const cacheName = "reclaim-v3";
+const cacheName = "reclaim-v5";
 const assets = [
   "/",
   "/app.js",
+  "/tools.js",
+  "/match.js",
   "/style.css",
   "/icons.js",
   "/exifr.js",
